@@ -729,6 +729,8 @@ test('what is asked for is said in the same short words at every level, and a ha
   assert.deepEqual(lines.map((line) => line.text), ['Open left hand!', 'Open right hand!', 'Open both hands!', 'Move the hand closer to the camera']);
   const source = readFileSync(new URL('../../games/left-right-pop/main.js', import.meta.url), 'utf8');
   assert.ok(!source.includes('holdCloser'));
+  // A hand that's hard to see is asked closer only in writing, as the grown-up asked on 5 December 2026.
+  assert.match(source, /text: CLOSER_LINE, side: hand, silent: true/);
   // None of the words it used to say for these are left in it.
   for (const old of ['Left!', 'Right!', 'Left hand!', 'Right hand!', 'Show me both hands!', 'to pop it!', 'Show your', 'Move your', 'Come a little closer']) {
     assert.ok(!source.includes(`'${old}`) && !source.includes(`${old}'`) && !source.includes(`\`${old}`), `"${old}" isn't said any more`);

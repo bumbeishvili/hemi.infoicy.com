@@ -3,8 +3,8 @@
 // circles of every colour, and the card at the top shows which colour to pop, big, with which hand. At every level a
 // big balloon comes now and then, and both hands shown open at once pop it, wherever they are. The voice says only
 // the hand, the same short words at every level, as a grown-up who plays it asked: "Open left hand!", "Open right
-// hand!", or for a big balloon "Open both hands!"; and for a hand that's hard to see, "Move the hand closer to the
-// camera". Both hands play, so telling left from right is half of it, and using the hand that's asked for, the weaker
+// hand!", or for a big balloon "Open both hands!". A hand that's hard to see is asked closer only in writing. Both
+// hands play, so telling left from right is half of it, and using the hand that's asked for, the weaker
 // one too, is the other half. The rules are in rules.js, and view.js draws them.
 import { Glove } from '../../core/glove.js';
 import { GameSession, SPOKEN } from '../../core/session.js';
@@ -18,7 +18,9 @@ const byId = (id) => document.getElementById(id);
 // core/audio/voice/lines.json.
 const HAND_LINE = { left: 'Open left hand!', right: 'Open right hand!' }; // A circle, at any level: red is the left hand's, green the right's up to level 5.
 const BOTH_LINE = 'Open both hands!'; // A big balloon, at any level.
-const CLOSER_LINE = 'Move the hand closer to the camera'; // A hand that's asked for and hard to see, or not seen at all.
+// A hand that's asked for and hard to see, or not seen at all: only written along the bottom, never said. Its line
+// is in audio/voice/lines.json all the same, which is where its Georgian comes from.
+const CLOSER_LINE = 'Move the hand closer to the camera';
 const PRAISE = ['Great job!', 'Nice one!', 'Way to go!'];
 const FINISH = 'You popped them all!';
 // On the card when too many circles faded away. It's only shown, not said: the voice says what it says after any
@@ -443,11 +445,12 @@ class PopGame {
     const ask = rules.current;
     if (!ask) return null;
     // A hand that's asked for and is hard to see, or can't be seen at all, is asked for closer, in the same words
-    // whatever the reason, with the arrow to its side: for a big balloon, each of them.
+    // whatever the reason, with the arrow to its side: for a big balloon, each of them. It's only written, never
+    // said, as the grown-up who plays it asked on 5 December 2026.
     for (const hand of ask.hand === 'both' ? ['left', 'right'] : [ask.hand]) {
       const view = this.viewOf(snapshot, hand);
       const reason = view && view.status !== 'missing' ? view.reason : 'missing';
-      if (reason === 'missing' || reason === 'edge' || reason === 'small') return { key: `closer-${hand}`, text: CLOSER_LINE, side: hand };
+      if (reason === 'missing' || reason === 'edge' || reason === 'small') return { key: `closer-${hand}`, text: CLOSER_LINE, side: hand, silent: true };
     }
     // In the gentle game the hands can rest whenever they like: the circle just waits. After a while, it's said
     // that's fine. With the clock, it isn't said, as the circle won't wait.
