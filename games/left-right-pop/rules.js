@@ -45,6 +45,37 @@ export const GOAL_CHOICES = [8, 12, 16]; // Circles to pop to win.
 // the clock. Without one, the level sets the pace: see popLevel.
 export const EVERY_CHOICES = Array.from({ length: 13 }, (_, index) => index + 3);
 export const everyFrom = (value) => (EVERY_CHOICES.includes(Number(value)) ? Number(value) : null);
+// How long before the same instruction can be said again, as a grown-up chooses: 3 to 10 seconds, 5 unless they
+// choose. An instruction that hasn't been done is said once more after it, and the same words are never said again
+// sooner, even for the next circle.
+export const SAY_AGAIN_CHOICES = Array.from({ length: 8 }, (_, index) => index + 3);
+export const SAY_AGAIN_DEFAULT = 5;
+export const sayAgainFrom = (value) => (SAY_AGAIN_CHOICES.includes(Number(value)) ? Number(value) : SAY_AGAIN_DEFAULT);
+
+/**
+ * When each instruction was last said, on the game's clock in seconds, so the same words aren't said again before
+ * the chosen interval has passed. A line that's said while another is being said waits for it to finish, in
+ * core/sound.js, so one never cuts another off.
+ */
+export class InstructionTimes {
+  constructor() {
+    this.lastInstructionTime = new Map();
+  }
+
+  /** Whether these words may be said now, interval seconds or more after they were last said. */
+  maySay(text, now, interval) {
+    const last = this.lastInstructionTime.get(text);
+    return last === undefined || now - last >= interval;
+  }
+
+  said(text, now) {
+    this.lastInstructionTime.set(text, now);
+  }
+
+  clear() {
+    this.lastInstructionTime.clear();
+  }
+}
 // Which hand is asked for, as a grown-up chooses: each as often as the other, the hand in play twice as often as the
 // other, or only the hand in play.
 export const HAND_MODES = ['even', 'more', 'only'];

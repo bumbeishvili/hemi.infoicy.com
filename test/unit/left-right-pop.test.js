@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   ALL_COLOURS, BOTH_OPEN, CLOCKS, COLOURS, EVERY_CHOICES, EXTRAS, everyFrom, FADE_SECONDS, GOAL_CHOICES, HAND_COLOURS, HAND_MODES, HOLD_SECONDS, LOST_SECONDS,
-  NEWS, NEXT_ASK_AFTER, PARTY_SECONDS, POP_SECONDS, PopRules, REACHES, REACH_NAMES, SIMPLE_UP_TO, fadesToLose, popLevel, popNewAt,
+  InstructionTimes, NEWS, NEXT_ASK_AFTER, PARTY_SECONDS, POP_SECONDS, PopRules, REACHES, REACH_NAMES, SAY_AGAIN_CHOICES, SAY_AGAIN_DEFAULT, SIMPLE_UP_TO,
+  fadesToLose, popLevel, popNewAt, sayAgainFrom,
 } from '../../games/left-right-pop/rules.js';
 
 const FRAME = 1 / 60;
@@ -444,6 +445,29 @@ test('a playing speed from 3 to 15 seconds can be chosen, and without one the le
   assert.equal(makeRules({ level: 1, every: 13, clock: 'gentle' }).plan.wait, Infinity);
 });
 
+test('an instruction repeat interval from 3 to 10 seconds can be chosen, and it is 5 unless one is', () => {
+  assert.deepEqual(SAY_AGAIN_CHOICES, [3, 4, 5, 6, 7, 8, 9, 10]);
+  assert.equal(SAY_AGAIN_DEFAULT, 5);
+  assert.equal(sayAgainFrom('8'), 8);
+  assert.equal(sayAgainFrom(3), 3);
+  assert.equal(sayAgainFrom(10), 10);
+  for (const odd of [2, 11, 4.5, 'soon', null, undefined]) assert.equal(sayAgainFrom(odd), SAY_AGAIN_DEFAULT, String(odd));
+});
+
+test('the same instruction is not said again before the interval has passed, and another one can be said at once', () => {
+  const times = new InstructionTimes();
+  assert.ok(times.maySay('Left hand!', 0, 5), 'never said yet');
+  times.said('Left hand!', 0);
+  assert.ok(!times.maySay('Left hand!', 1, 5));
+  assert.ok(!times.maySay('Left hand!', 4.99, 5));
+  assert.ok(times.maySay('Right hand!', 1, 5), 'other words are said at once');
+  assert.ok(times.maySay('Left hand!', 5, 5), 'once the interval has passed');
+  assert.ok(times.maySay('Left hand!', 3, 3), 'a shorter interval chosen goes on at once');
+  assert.ok(!times.maySay('Left hand!', 9, 10), 'and a longer one');
+  times.clear();
+  assert.ok(times.maySay('Left hand!', 1, 5), 'a new game starts afresh');
+});
+
 test('with a playing speed chosen, a new circle comes every so many seconds, however quickly the last was popped', () => {
   for (const every of [3, 6, 15]) {
     const rules = makeRules({ every, goal: 16 });
@@ -719,7 +743,7 @@ test('the lines it borrows are ones every game has, with English and Georgian vo
 
 test('the grown-ups\' settings for this game have names of their own, as every game\'s are kept together', () => {
   const source = readFileSync(new URL('../../games/left-right-pop/main.js', import.meta.url), 'utf8');
-  assert.match(source, /defaults: \{ popHands: 'even', popClock: 'clock', popReach: 'middle', popGoal: 12, popNames: 'off', popEvery: 'level' \}/);
-  assert.match(source, /choices: \{ popHands: String, popClock: String, popReach: String, popGoal: Number, popNames: String, popEvery: String \}/);
-  assert.match(source, /atOnce: \['popReach', 'popNames', 'popEvery'\]/);
+  assert.match(source, /defaults: \{ popHands: 'even', popClock: 'clock', popReach: 'middle', popGoal: 12, popNames: 'off', popEvery: 'level', popSayAgain: SAY_AGAIN_DEFAULT \}/);
+  assert.match(source, /choices: \{ popHands: String, popClock: String, popReach: String, popGoal: Number, popNames: String, popEvery: String, popSayAgain: Number \}/);
+  assert.match(source, /atOnce: \['popReach', 'popNames', 'popEvery', 'popSayAgain'\]/);
 });
