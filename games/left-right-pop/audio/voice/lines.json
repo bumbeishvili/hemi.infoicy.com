@@ -1,7 +1,6 @@
 [
-  {"id": "left-hand", "text": "Left hand!", "ka": "გაშალე მარცხენა ხელი!"},
-  {"id": "right-hand", "text": "Right hand!", "ka": "გაშალე მარჯვენა ხელი!"},
-  {"id": "left", "text": "Left!", "ka": "გაშალე მარცხენა ხელი!"},
-  {"id": "right", "text": "Right!", "ka": "გაშალე მარჯვენა ხელი!"},
-  {"id": "show-both", "text": "Show me both hands!", "ka": "მაჩვენე ორივე ხელი!"}
+  {"id": "left-hand", "text": "Open left hand!", "ka": "გაშალე მარცხენა ხელი!"},
+  {"id": "right-hand", "text": "Open right hand!", "ka": "გაშალე მარჯვენა ხელი!"},
+  {"id": "open-both", "text": "Open both hands!", "ka": "გაშალე ორივე ხელი!"},
+  {"id": "move-closer", "text": "Move the hand closer to the camera", "ka": "ხელი კამერასთან უფრო ახლოს მიიტანე"}
 ]

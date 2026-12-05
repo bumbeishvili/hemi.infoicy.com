@@ -43,8 +43,8 @@ test('what is asked for is said once more after the chosen interval, and not soo
   await page.locator('#start').click();
   await waitForScreen(page, 'playing');
   await show(page, 'fist', 'fist');
-  // At level 1 what's asked for is "Left hand!" or "Right hand!", and never the big balloon first.
-  const firstAsk = () => page.evaluate(() => window.__said.find((line) => /^(Left|Right) hand!$/.test(line.text)) ?? null);
+  // At level 1 what's asked for is "Open left hand!" or "Open right hand!", and never the big balloon first.
+  const firstAsk = () => page.evaluate(() => window.__said.find((line) => /^Open (left|right) hand!$/.test(line.text)) ?? null);
   await expect.poll(firstAsk, { timeout: 20_000 }).not.toBeNull();
   const first = await firstAsk();
   // Said again once, 4 seconds on, and not in between.

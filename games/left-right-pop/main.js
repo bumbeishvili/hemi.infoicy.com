@@ -1,11 +1,11 @@
 // Left, Right, Pop!: the game asks for a hand, left or right, and the circle for it pops when that hand opens on it.
-// Up to level 5 there's one circle at a time, red for the left hand and green for the right, and the voice says only
-// the hand: "Left hand!", and from level 3, when the circle moves, just "Left!". From level 6 there are circles of
-// every colour, and the card at the top shows which colour to pop, big, with which hand, which the voice says: "Open
-// your left hand to pop it!". At every level a big balloon comes now and then, and both hands shown open at once pop
-// it, wherever they are: "Show me both hands!". Both hands
-// play, so telling left from right is half of it, and using the hand that's asked for, the weaker one too, is the
-// other half. The rules are in rules.js, and view.js draws them.
+// Up to level 5 there's one circle at a time, red for the left hand and green for the right. From level 6 there are
+// circles of every colour, and the card at the top shows which colour to pop, big, with which hand. At every level a
+// big balloon comes now and then, and both hands shown open at once pop it, wherever they are. The voice says only
+// the hand, the same short words at every level, as a grown-up who plays it asked: "Open left hand!", "Open right
+// hand!", or for a big balloon "Open both hands!"; and for a hand that's hard to see, "Move the hand closer to the
+// camera". Both hands play, so telling left from right is half of it, and using the hand that's asked for, the weaker
+// one too, is the other half. The rules are in rules.js, and view.js draws them.
 import { Glove } from '../../core/glove.js';
 import { GameSession, SPOKEN } from '../../core/session.js';
 import { Sound } from '../../core/sound.js';
@@ -16,10 +16,9 @@ const byId = (id) => document.getElementById(id);
 
 // Every line said here has a rendered voice file: the game's own in audio/voice/lines.json, and the rest in
 // core/audio/voice/lines.json.
-const HAND_LINE = { left: 'Left hand!', right: 'Right hand!' }; // Levels 1 and 2.
-const SHORT_LINE = { left: 'Left!', right: 'Right!' }; // Levels 3 to 5.
-const OPEN_TO_POP = { left: 'Open your left hand to pop it!', right: 'Open your right hand to pop it!' }; // From level 6.
-const BOTH_LINE = 'Show me both hands!'; // A big balloon, at any level: all that's said for it.
+const HAND_LINE = { left: 'Open left hand!', right: 'Open right hand!' }; // A circle, at any level: red is the left hand's, green the right's up to level 5.
+const BOTH_LINE = 'Open both hands!'; // A big balloon, at any level.
+const CLOSER_LINE = 'Move the hand closer to the camera'; // A hand that's asked for and hard to see, or not seen at all.
 const PRAISE = ['Great job!', 'Nice one!', 'Way to go!'];
 const FINISH = 'You popped them all!';
 // On the card when too many circles faded away. It's only shown, not said: the voice says what it says after any
@@ -37,7 +36,6 @@ const PRAISE_EVERY = 4; // Pops between one word of praise and the next.
 // Each thing asked for is said once, as it comes, and once more if it hasn't been done after the interval a grown-up
 // chose in the panel (popSayAgain, 3 to 10 seconds, 5 unless chosen): never more than that, whatever the hands do in
 // the meantime. The same words are never said again before that interval has passed: see InstructionTimes.
-const CLOSER_AFTER = 4; // Seconds of the hand asked for not being seen before asking for it closer.
 const RESTING_AFTER = 15; // In the gentle game, seconds of no open hand before saying resting is fine.
 const FILM_SECONDS = 20; // The little film of what to do shows until the first pop, or this long.
 const BIRDS_LEVEL = 0.08;
@@ -143,7 +141,6 @@ class PopGame {
   }
 
   resetCounts() {
-    this.missingFor = { left: 0, right: 0 };
     this.restFor = 0;
     this.askedAt = null; // When what's asked for now was asked for, until it has been said once more.
     this.clock = 0;
@@ -195,16 +192,11 @@ class PopGame {
   }
 
   /**
-   * What's said, and written along the bottom, for what's asked for: only the hand up to level 5, and from level 6
-   * the hand to pop the colour on the card with, in the hand shape's own words for the hand in play if a grown-up
-   * chose one. A big balloon is both hands open.
+   * What's said, and written along the bottom, for what's asked for: only the hand, at every level, and for a big
+   * balloon both hands. The colour to pop is on the card at the top.
    */
   lineFor(ask) {
-    if (ask.hand === 'both') return BOTH_LINE;
-    const { plan } = this.rules;
-    if (plan.simple) return plan.short ? SHORT_LINE[ask.hand] : HAND_LINE[ask.hand];
-    const { shapes, monitor } = this.session;
-    return ask.hand === monitor.side && shapes?.open?.prompt ? shapes.open.prompt : OPEN_TO_POP[ask.hand];
+    return ask.hand === 'both' ? BOTH_LINE : HAND_LINE[ask.hand];
   }
 
   /**
@@ -343,7 +335,6 @@ class PopGame {
     }
     const anyOpen = this.gloves.left.status === 'open' || this.gloves.right.status === 'open';
     this.restFor = anyOpen ? 0 : this.restFor + dt;
-    for (const side of ['left', 'right']) this.missingFor[side] = this.gloves[side].visible ? 0 : this.missingFor[side] + dt;
     this.showFilm();
     this.showClock();
     if (rules.done && session.screen === 'playing') this.end();
@@ -451,16 +442,12 @@ class PopGame {
     if (snapshot.overlap) return { key: 'apart', text: 'Keep your hands apart', side: null };
     const ask = rules.current;
     if (!ask) return null;
-    // A hand that's asked for and can't be seen is asked for: for a big balloon, each of them.
+    // A hand that's asked for and is hard to see, or can't be seen at all, is asked for closer, in the same words
+    // whatever the reason, with the arrow to its side: for a big balloon, each of them.
     for (const hand of ask.hand === 'both' ? ['left', 'right'] : [ask.hand]) {
       const view = this.viewOf(snapshot, hand);
       const reason = view && view.status !== 'missing' ? view.reason : 'missing';
-      if (reason === 'missing') {
-        if (this.missingFor[hand] > CLOSER_AFTER) return { key: 'closer', text: SPOKEN.holdCloser, side: null };
-        return { key: `missing-${hand}`, text: `Show your ${hand} hand!`, side: hand };
-      }
-      if (reason === 'edge') return { key: `edge-${hand}`, text: `Move your ${hand} hand into the picture`, side: hand };
-      if (reason === 'small') return { key: 'small', text: 'Come a little closer', side: null };
+      if (reason === 'missing' || reason === 'edge' || reason === 'small') return { key: `closer-${hand}`, text: CLOSER_LINE, side: hand };
     }
     // In the gentle game the hands can rest whenever they like: the circle just waits. After a while, it's said
     // that's fine. With the clock, it isn't said, as the circle won't wait.

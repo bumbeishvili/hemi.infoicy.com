@@ -99,7 +99,7 @@ test('each level from 2 brings one new thing, which stays for the levels after i
   for (const level of LEVELS) assert.equal(popLevel(level).balloons, true);
 });
 
-test('up to level 5 there is one circle at a time and only the hand is said, from level 3 only "Left!" or "Right!"', () => {
+test('up to level 5 there is one circle at a time and the card shows only the hand, from level 3 just "Left" or "Right"', () => {
   for (const level of LEVELS) {
     const plan = popLevel(level);
     assert.equal(plan.simple, level <= SIMPLE_UP_TO, `level ${level}`);
@@ -456,16 +456,16 @@ test('an instruction repeat interval from 3 to 10 seconds can be chosen, and it 
 
 test('the same instruction is not said again before the interval has passed, and another one can be said at once', () => {
   const times = new InstructionTimes();
-  assert.ok(times.maySay('Left hand!', 0, 5), 'never said yet');
-  times.said('Left hand!', 0);
-  assert.ok(!times.maySay('Left hand!', 1, 5));
-  assert.ok(!times.maySay('Left hand!', 4.99, 5));
-  assert.ok(times.maySay('Right hand!', 1, 5), 'other words are said at once');
-  assert.ok(times.maySay('Left hand!', 5, 5), 'once the interval has passed');
-  assert.ok(times.maySay('Left hand!', 3, 3), 'a shorter interval chosen goes on at once');
-  assert.ok(!times.maySay('Left hand!', 9, 10), 'and a longer one');
+  assert.ok(times.maySay('Open left hand!', 0, 5), 'never said yet');
+  times.said('Open left hand!', 0);
+  assert.ok(!times.maySay('Open left hand!', 1, 5));
+  assert.ok(!times.maySay('Open left hand!', 4.99, 5));
+  assert.ok(times.maySay('Open right hand!', 1, 5), 'other words are said at once');
+  assert.ok(times.maySay('Open left hand!', 5, 5), 'once the interval has passed');
+  assert.ok(times.maySay('Open left hand!', 3, 3), 'a shorter interval chosen goes on at once');
+  assert.ok(!times.maySay('Open left hand!', 9, 10), 'and a longer one');
   times.clear();
-  assert.ok(times.maySay('Left hand!', 1, 5), 'a new game starts afresh');
+  assert.ok(times.maySay('Open left hand!', 1, 5), 'a new game starts afresh');
 });
 
 test('with a playing speed chosen, a new circle comes every so many seconds, however quickly the last was popped', () => {
@@ -716,11 +716,22 @@ test('every line of its own has English and Georgian voice files, and the game s
   const folder = new URL('../../games/left-right-pop/audio/voice/', import.meta.url);
   const lines = JSON.parse(readFileSync(new URL('lines.json', folder), 'utf8'));
   const source = readFileSync(new URL('../../games/left-right-pop/main.js', import.meta.url), 'utf8');
-  assert.equal(lines.length, 5);
+  assert.equal(lines.length, 4);
   for (const { id, text, ka } of lines) {
     assert.ok(ka, `${id} has Georgian`);
     assert.ok(source.includes(`'${text}'`), `"${text}" is said by the game`);
     for (const language of ['en', 'ka']) assert.ok(readFileSync(new URL(`${language}/${id}.ogg`, folder)).length > 1000, `${language}/${id}.ogg`);
+  }
+});
+
+test('what is asked for is said in the same short words at every level, and a hand that is hard to see is asked closer', () => {
+  const lines = JSON.parse(readFileSync(new URL('../../games/left-right-pop/audio/voice/lines.json', import.meta.url), 'utf8'));
+  assert.deepEqual(lines.map((line) => line.text), ['Open left hand!', 'Open right hand!', 'Open both hands!', 'Move the hand closer to the camera']);
+  const source = readFileSync(new URL('../../games/left-right-pop/main.js', import.meta.url), 'utf8');
+  assert.ok(!source.includes('holdCloser'));
+  // None of the words it used to say for these are left in it.
+  for (const old of ['Left!', 'Right!', 'Left hand!', 'Right hand!', 'Show me both hands!', 'to pop it!', 'Show your', 'Move your', 'Come a little closer']) {
+    assert.ok(!source.includes(`'${old}`) && !source.includes(`${old}'`) && !source.includes(`\`${old}`), `"${old}" isn't said any more`);
   }
 });
 
@@ -729,15 +740,12 @@ test('the lines it borrows are ones every game has, with English and Georgian vo
   const lines = JSON.parse(readFileSync(new URL('lines.json', folder), 'utf8'));
   const byText = new Map(lines.map((line) => [line.text, line]));
   const source = readFileSync(new URL('../../games/left-right-pop/main.js', import.meta.url), 'utf8');
-  const spoken = ['Open your left hand to pop it!', 'Open your right hand to pop it!', 'Great job!', 'Nice one!', 'Way to go!', 'You popped them all!', 'Keep your hands apart', 'Come a little closer'];
+  const spoken = ['Great job!', 'Nice one!', 'Way to go!', 'You popped them all!', 'Keep your hands apart'];
   for (const text of spoken) {
     assert.ok(source.includes(text), `"${text}" is in main.js`);
     const line = byText.get(text);
     assert.ok(line, `"${text}" is a line every game has`);
     for (const language of ['en', 'ka']) assert.ok(readFileSync(new URL(`${language}/${line.id}.ogg`, folder)).length > 1000, `${language}/${line.id}.ogg`);
-  }
-  for (const side of ['left', 'right']) {
-    assert.ok(byText.has(`Show your ${side} hand!`) && byText.has(`Move your ${side} hand into the picture`));
   }
 });
 
