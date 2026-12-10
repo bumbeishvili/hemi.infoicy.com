@@ -19,6 +19,7 @@
 //   finished()                the round is over
 //   setHands(side)            the hand in play has changed
 //   settingChanged(change)    one of the game's own settings has changed
+//   ownHands(hands, aspect)   which of the hands the tracker found play, if not all of them
 //   newAt(level)              what's new at a level, as [{ mark, name, nameKa }] (see core/levels.js)
 //   holdStart(go)             true to wait on the 'waiting' screen after the hand check rather than count down
 //                             at once, as High Five Racers does for friends: the game calls go() when it's time
@@ -225,7 +226,9 @@ export class GameSession {
 
     this.camera.onResult = ({ hands, aspect }) => {
       this.pace.looked += 1;
-      this.hud.updateHands(this.monitor.update(hands, performance.now(), aspect));
+      // A game can say which of the hands in the picture play, as Left, Right, Pop! does for a matched player.
+      const playing = this.game.ownHands?.(hands, aspect) ?? hands;
+      this.hud.updateHands(this.monitor.update(playing, performance.now(), aspect));
     };
     this.camera.onTrackerError = (message) => console.error('Hand tracking error:', message);
 

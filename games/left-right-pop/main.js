@@ -9,6 +9,7 @@
 import { Glove } from '../../core/glove.js';
 import { GameSession, SPOKEN } from '../../core/session.js';
 import { Sound } from '../../core/sound.js';
+import { MatchPlayer } from './match.js';
 import { CLOCKS, COLOURS, EVERY_CHOICES, everyFrom, GOAL_CHOICES, HAND_COLOURS, HAND_MODES, InstructionTimes, PopRules, popNewAt, REACH_NAMES, SAY_AGAIN_CHOICES, SAY_AGAIN_DEFAULT, sayAgainFrom } from './rules.js';
 import { PopView } from './view.js';
 
@@ -89,6 +90,7 @@ class PopGame {
     // The finish card lists the prizes won, if there were any.
     byId('finish-hero')?.closest('.finish-hero')?.insertAdjacentHTML('afterend', '<p id="finish-prizes" class="finish-prizes" hidden></p>');
     this.resetCounts();
+    this.match = new MatchPlayer(session);
     const game = this;
     this.debug = {
       view: this.view,
@@ -155,6 +157,16 @@ class PopGame {
     return popNewAt(level);
   }
 
+  /** With a player matched, only their hands play, whoever else is in the picture: see match.js. */
+  ownHands(hands, aspect) {
+    return this.match.pick(hands, aspect);
+  }
+
+  /** While a player is being matched, the game waits for that before it counts down. */
+  holdStart(go) {
+    return this.match.hold(go);
+  }
+
   /** The hand in play is the one asked for more often, or only, if a grown-up chose that. It goes on at once. */
   setHands(side) {
     this.rules.setSide(side);
@@ -170,6 +182,7 @@ class PopGame {
     const between = screen !== 'playing' && screen !== 'countdown';
     if (between && ('popGoal' in change || 'popClock' in change || 'popHands' in change)) this.rules = this.newRules(this.session.level);
     if ('language' in change) {
+      this.match.show();
       this.shownAsk = '';
       this.showAsk();
     }

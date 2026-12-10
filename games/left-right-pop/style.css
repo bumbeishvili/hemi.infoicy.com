@@ -154,6 +154,50 @@ body[data-screen='playing'] .pop-ask:not([data-count='0']) { display: flex; }
 /* What the child is told goes along the bottom, so it never hides a circle near the top. */
 body[data-screen='playing'] .prompt { top: auto; bottom: 18px; }
 
+/* ---------- match player: the button in the bottom right corner, and what it says (match.js) ---------- */
+.match {
+  position: fixed;
+  z-index: 12;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: min(440px, calc(100vw - 28px));
+  padding: 8px;
+  background: var(--surface);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+body[data-screen='loading'] .match,
+body[data-screen='problem'] .match { display: none; }
+.match-note { padding: 0 8px; font-size: 15px; font-weight: 600; }
+.match-note:empty { display: none; }
+.match .soft-button { font-size: 15px; padding: 6px 14px 7px; cursor: pointer; }
+.match .soft-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.match[data-state='matched'] .match-note { color: #0a7a0a; }
+.match[data-state='lost'] .match-note { color: #b3261e; }
+/* In a game it's small, and under the mirror: out of the way of the circles, and of the words along the bottom. */
+body:is([data-screen='countdown'], [data-screen='playing']) .match {
+  top: calc(12px + var(--camera-small) / var(--camera-aspect) + 22px);
+  bottom: auto;
+  max-width: 330px;
+  padding: 4px;
+  opacity: 0.9;
+}
+body:is([data-screen='countdown'], [data-screen='playing']) .match :is(.match-note, .soft-button) { font-size: 13px; }
+/* Waiting for the player to be matched, the mirror shows who's in the picture. */
+body[data-screen='waiting'] .camera-frame {
+  display: block;
+  top: 60px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(82vw, calc((100dvh - 180px) * var(--camera-aspect)));
+}
+
 /* ---------- the finish card: both hands play, so both have a column, and only the game's own rows ---------- */
 .summary tr:has(#sum-left-open),
 .summary tr:has(#sum-left-openings),
